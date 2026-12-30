@@ -13,5 +13,10 @@ def test_helpful_error_is_raised() -> None:
     with pytest.raises(APIRemovedInV1):
         openai.Completion.create()  # ty: ignore[missing-attribute]
 
-    with pytest.raises(APIRemovedInV1):
+    with pytest.raises(APIRemovedInV1) as exc:
         openai.ChatCompletion.create()  # ty: ignore[missing-attribute]
+
+    message = str(exc.value)
+    assert "openai.ChatCompletion" in message
+    assert "https://github.com/openai/openai-python/discussions/742" in message
+    assert "openai migrate" not in message
