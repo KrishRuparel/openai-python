@@ -18,6 +18,11 @@ if TYPE_CHECKING:
     from ..resources.uploads.uploads import Uploads, AsyncUploads
 
 
+def _validate_part_size(part_size: int | None) -> None:
+    if part_size is not None and part_size <= 0:
+        raise ValueError("part_size must be greater than zero")
+
+
 def upload_file_chunked(
     self: Uploads,
     *,
@@ -46,6 +51,7 @@ def upload_file_chunked(
     # and parts.create() may replace the logger before each log call.
     from ..resources.uploads import uploads as resource_module
 
+    _validate_part_size(part_size)
     if isinstance(file, builtins.bytes):
         if filename is None:
             raise TypeError("The `filename` argument must be given for in-memory files")
@@ -124,6 +130,7 @@ async def async_upload_file_chunked(
     # and parts.create() may replace the logger before each log call.
     from ..resources.uploads import uploads as resource_module
 
+    _validate_part_size(part_size)
     if isinstance(file, builtins.bytes):
         if filename is None:
             raise TypeError("The `filename` argument must be given for in-memory files")

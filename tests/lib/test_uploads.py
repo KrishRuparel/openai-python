@@ -146,6 +146,27 @@ async def test_chunk_order_metadata_and_client_options(asynchronous: bool, sourc
     assert operations == ["create", *["part" for _ in expected], "complete"]
 
 
+@pytest.mark.parametrize("part_size", [0, -1])
+@pytest.mark.parametrize("source", ["bytes", "path"])
+async def test_nonpositive_part_size_fails_before_requests(
+    asynchronous: bool, part_size: int, source: str, tmp_path: Path
+) -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        pytest.fail(f"unexpected upload request: {request.url.path}")
+
+    kwargs: dict[str, Any] = {"file": b"abcd", "filename": "example.bin", "bytes": 4}
+    if source == "path":
+        path = tmp_path / "example.bin"
+        path.write_bytes(b"abcd")
+        kwargs = {"file": path}
+
+    async with upload_client(asynchronous, handler) as client:
+        with pytest.raises(ValueError, match="part_size"):
+            await upload(
+                client, **kwargs, mime_type="application/octet-stream", purpose="assistants", part_size=part_size
+            )
+
+
 @pytest.mark.parametrize("missing", ["filename", "bytes"])
 async def test_memory_upload_requires_metadata_before_requests(asynchronous: bool, missing: str) -> None:
     calls: list[httpx2.Request] = []
