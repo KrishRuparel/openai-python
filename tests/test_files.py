@@ -1,5 +1,6 @@
 import io
 import zipfile
+import tempfile
 from pathlib import Path
 
 import anyio
@@ -42,6 +43,34 @@ async def test_skills_upload_zip(
     assert expected_field in body
     assert b'filename="skill.zip"' in body
     assert body.count(content) == 1
+
+
+@pytest.mark.respx2(base_url=base_url)
+@pytest.mark.parametrize("is_async", [False, True])
+async def test_named_temporary_file_upload(
+    client: OpenAI, async_client: AsyncOpenAI, respx2_mock: MockRouter, is_async: bool
+) -> None:
+    respx2_mock.post("/files").mock(return_value=httpx2.Response(200, json={}))
+    with tempfile.NamedTemporaryFile(suffix=".bin") as file:
+        payload = b"ab\x00cd\xff"
+        file.write(payload)
+        file.seek(0)
+        response = (
+            await async_client.files.with_raw_response.create(file=file, purpose="assistants")
+            if is_async
+            else client.files.with_raw_response.create(file=file, purpose="assistants")
+        )
+        request = response.http_request
+        body = await request.aread() if is_async else request.read()
+        assert f'filename="{Path(file.name).name}"'.encode() in body
+        assert body.count(payload) == 1
+        assert not file.closed
+
+
+def test_text_temporary_file_is_rejected() -> None:
+    with tempfile.NamedTemporaryFile(mode="w+") as file:
+        with pytest.raises(RuntimeError, match="Expected entry"):
+            extract_files({"file": file}, paths=[["file"]])
 
 
 def test_pathlib_includes_file_name() -> None:
