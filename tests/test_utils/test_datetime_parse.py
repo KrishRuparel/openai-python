@@ -76,6 +76,7 @@ def test_date_parsing(value: Union[str, bytes, int, float], result: Union[date, 
         ("2012-4-9 4:8:16", datetime(2012, 4, 9, 4, 8, 16)),
         ("2012-04-23T09:15:00Z", datetime(2012, 4, 23, 9, 15, 0, 0, timezone.utc)),
         ("2012-4-9 4:8:16-0320", datetime(2012, 4, 9, 4, 8, 16, 0, create_tz(-200))),
+        ("2012-04-23T09:15:00+23:59", datetime(2012, 4, 23, 9, 15, tzinfo=create_tz(1439))),
         ("2012-04-23T10:20:30.400+02:30", datetime(2012, 4, 23, 10, 20, 30, 400_000, create_tz(150))),
         ("2012-04-23T10:20:30.400+02", datetime(2012, 4, 23, 10, 20, 30, 400_000, create_tz(120))),
         ("2012-04-23T10:20:30.400-02", datetime(2012, 4, 23, 10, 20, 30, 400_000, create_tz(-120))),
@@ -86,6 +87,9 @@ def test_date_parsing(value: Union[str, bytes, int, float], result: Union[date, 
         ("x20120423091500", ValueError),
         ("2012-04-56T09:15:90", ValueError),
         ("2012-04-23T11:05:00-25:00", ValueError),
+        ("2012-04-23T11:05:00+22:60", ValueError),
+        ("2012-04-23T11:05:00+05:75", ValueError),
+        (b"2012-04-23T11:05:00-0599", ValueError),
         (19_999_999_999, datetime(2603, 10, 11, 11, 33, 19, tzinfo=timezone.utc)),  # just before watershed
         (20_000_000_001, datetime(1970, 8, 20, 11, 33, 20, 1000, tzinfo=timezone.utc)),  # just after watershed
         (1_549_316_052, datetime(2019, 2, 4, 21, 34, 12, 0, tzinfo=timezone.utc)),  # nowish in s
