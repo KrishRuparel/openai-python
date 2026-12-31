@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import io
 import os
+import inspect
 import pathlib
 from typing import Sequence, cast, overload
 from typing_extensions import TypeVar, TypeGuard
@@ -33,7 +34,12 @@ def is_file_content(obj: object) -> TypeGuard[FileContent]:
 
     # NamedTemporaryFile delegates IO methods without inheriting from IOBase.
     mode = getattr(obj, "mode", None)
-    return isinstance(mode, str) and "b" in mode and callable(getattr(obj, "read", None))
+    if not isinstance(mode, str) or "b" not in mode:
+        return False
+
+    # HTTPX2 reads multipart files synchronously even with the async client.
+    read = getattr(obj, "read", None)
+    return callable(read) and not inspect.iscoroutinefunction(read)
 
 
 def assert_is_file_content(obj: object, *, key: str | None = None) -> None:

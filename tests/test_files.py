@@ -73,6 +73,12 @@ def test_text_temporary_file_is_rejected() -> None:
             extract_files({"file": file}, paths=[["file"]])
 
 
+def test_async_file_wrapper_is_rejected() -> None:
+    with tempfile.NamedTemporaryFile() as file:
+        with pytest.raises(RuntimeError, match="Expected entry at `file`"):
+            extract_files({"file": anyio.wrap_file(file)}, paths=[["file"]])
+
+
 def test_pathlib_includes_file_name() -> None:
     result = to_httpx_files({"file": readme_path})
     assert result == {"file": ("README.md", readme_path.read_bytes())}
